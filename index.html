@@ -1,0 +1,2478 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>ラボスター｜パステル飼育ガーデン</title>
+<style>
+  :root {
+    --bg-outer: #d8e6f3;
+    --panel: rgba(255, 252, 248, 0.94);
+    --border: #9eb3c9;
+    --ink: #352e4a;
+    --ink-sub: #6b6482;
+
+    --pastel-peach: #ffb59b;
+    --pastel-pink: #ffadd2;
+    --pastel-mint: #9ce8d5;
+    --pastel-lavender: #c9b6ff;
+    --pastel-butter: #ffe58f;
+    --pastel-sky: #bfe6ff;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    background: radial-gradient(circle at top, #eef6fc 0%, var(--bg-outer) 80%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", monospace;
+    color: var(--ink);
+    overflow: hidden;
+  }
+
+  .phone-frame {
+    position: relative;
+    width: min(100vw, calc(100dvh * 9 / 16));
+    height: min(100dvh, calc(100vw * 16 / 9));
+    max-width: 100vw;
+    max-height: 100dvh;
+    background: #dff2ec;
+    border: 3px solid #9ab0c7;
+    border-radius: 24px;
+    box-shadow: 0 12px 36px rgba(72, 88, 122, 0.22);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 8px 9px;
+    overflow: hidden;
+  }
+
+  @media (max-width: 520px) {
+    .phone-frame {
+      width: 100vw;
+      height: 100dvh;
+      border-radius: 0;
+      border: none;
+      padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
+    }
+  }
+
+  canvas.garden-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .phone-frame > *:not(.garden-bg) {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* 上部HUD */
+  .top-hud {
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 15px;
+    padding: 6px 9px;
+    box-shadow: 0 4px 0 rgba(120, 136, 166, 0.32);
+    backdrop-filter: blur(4px);
+    flex-shrink: 0;
+  }
+
+  .header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+    gap: 4px;
+  }
+
+  .stage-badge {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #efe8ff;
+    border: 1.5px solid #b59df5;
+    color: #553f94;
+    white-space: nowrap;
+  }
+
+  .creature-name {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #483866;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+    text-align: center;
+  }
+
+  .header-btns {
+    display: flex;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+
+  .small-hud-btn {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 7px;
+    border: 1.5px solid #b9c7d9;
+    background: #f6f8fc;
+    color: var(--ink-sub);
+    cursor: pointer;
+  }
+  .small-hud-btn.muted {
+    background: #ffeef2;
+    border-color: #e3a8b8;
+    color: #8c3b52;
+  }
+
+  .sub-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+    font-size: 10px;
+    font-weight: 800;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+
+  .coin-pill {
+    background: #fff6d1;
+    border: 1.5px solid #e6c36a;
+    color: #694c12;
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+
+  .star-pill {
+    background: #fff0f7;
+    border: 1.5px solid #e89ec2;
+    color: #7a2d52;
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+
+  .day-pill {
+    background: #e9f7f2;
+    border: 1.5px solid #9bd4c2;
+    color: #2f5e50;
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+
+  .gauges {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .gauge-item {
+    display: grid;
+    grid-template-columns: 68px 1fr 32px;
+    align-items: center;
+    gap: 5px;
+    font-size: 10.5px;
+    font-weight: 700;
+  }
+
+  .gauge-bar-bg {
+    height: 9px;
+    background: #e8eef5;
+    border: 1.5px solid #b6c4d6;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .gauge-bar-fill {
+    height: 100%;
+    width: 0%;
+    transition: width 0.25s ease;
+  }
+
+  .fill-food { background: linear-gradient(90deg, #ffc3a0, var(--pastel-peach)); }
+  .fill-mood { background: linear-gradient(90deg, #ffc2dc, var(--pastel-pink)); }
+  .fill-grow { background: linear-gradient(90deg, #a8e6cf, #8fd3fe); }
+
+  .gauge-val {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: #4f4869;
+  }
+
+  .cum-progress-line {
+    font-size: 9.5px;
+    font-weight: 700;
+    color: #554c6e;
+    margin-top: 2px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* 中央飼育庭 */
+  .stage-area {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    margin: 2px 0;
+  }
+
+  .speech-bubble {
+    max-width: 95%;
+    background: rgba(255, 253, 250, 0.96);
+    color: var(--ink);
+    border: 2px solid #9db0c7;
+    border-radius: 15px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.35;
+    text-align: center;
+    box-shadow: 0 3px 0 rgba(110, 128, 158, 0.28);
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .creature-platform {
+    position: relative;
+    width: 210px;
+    height: 192px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .ground-shadow {
+    position: absolute;
+    bottom: 12px;
+    width: 120px;
+    height: 18px;
+    background: radial-gradient(ellipse at center, rgba(78, 118, 104, 0.34) 0%, rgba(78, 118, 104, 0.08) 70%, transparent 100%);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  canvas.pixel-canvas {
+    width: 184px;
+    height: 184px;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    transition: transform 0.14s ease;
+  }
+
+  .creature-platform:active canvas.pixel-canvas {
+    transform: scale(0.95, 1.04);
+  }
+
+  .offering-snack-box {
+    position: absolute;
+    right: 4px;
+    bottom: 18px;
+    z-index: 6;
+    background: rgba(255, 252, 245, 0.96);
+    border: 2.5px solid #e6a87c;
+    border-radius: 16px;
+    padding: 4px 6px;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(84, 62, 112, 0.28);
+    animation: snackBounce 1.1s infinite ease-in-out;
+  }
+  .offering-snack-box.active {
+    display: flex;
+  }
+  .offering-snack-box canvas {
+    width: 52px;
+    height: 52px;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  .offering-snack-label {
+    font-size: 9px;
+    font-weight: 800;
+    color: #5b384e;
+    margin-top: 1px;
+  }
+
+  @keyframes snackBounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+  }
+
+  .equipped-hat-badge {
+    position: absolute;
+    top: 2px;
+    background: rgba(255, 252, 246, 0.94);
+    border: 1.5px solid #b59df5;
+    color: #4f3a8a;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+    pointer-events: none;
+    display: none;
+  }
+  .equipped-hat-badge.visible {
+    display: inline-block;
+  }
+
+  .toys-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 22px;
+    flex-wrap: wrap;
+  }
+
+  .toy-chip {
+    background: rgba(255, 253, 249, 0.94);
+    border: 1.5px solid #96b8d8;
+    border-radius: 999px;
+    padding: 2px 7px;
+    font-size: 10px;
+    font-weight: 800;
+    color: #3a3052;
+    cursor: pointer;
+    box-shadow: 0 2px 0 rgba(100, 118, 148, 0.22);
+  }
+  .toy-chip.off {
+    opacity: 0.45;
+  }
+
+  .float-effect {
+    position: absolute;
+    top: 20px;
+    font-size: 11px;
+    font-weight: 800;
+    color: #5b3f8c;
+    background: rgba(255, 248, 214, 0.95);
+    border: 1.5px solid #e3c578;
+    border-radius: 999px;
+    padding: 2px 9px;
+    pointer-events: none;
+    animation: floatUp 0.9s ease-out forwards;
+    white-space: nowrap;
+    z-index: 8;
+  }
+
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0) scale(0.95); }
+    100% { opacity: 0; transform: translateY(-32px) scale(1.06); }
+  }
+
+  /* 下部ボタン群 */
+  .bottom-area {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .dex-complete-banner {
+    display: none;
+    width: 100%;
+    min-height: 38px;
+    border-radius: 14px;
+    border: 2px solid #fff;
+    background: linear-gradient(90deg, #ffadd2 0%, #ffe58f 50%, #9ce8d5 100%);
+    color: #3b2859;
+    font-size: 12px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 4px 0 rgba(112, 92, 148, 0.3);
+  }
+  .dex-complete-banner.active {
+    display: block;
+  }
+
+  .sub-actions-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+  }
+
+  .mini-pill-btn {
+    min-height: 34px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(255, 255, 255, 0.9);
+    font-size: 10px;
+    font-weight: 800;
+    color: #382d4d;
+    cursor: pointer;
+    box-shadow: 0 3px 0 rgba(92, 106, 134, 0.24);
+  }
+  .mini-pill-btn:active {
+    transform: translateY(2px);
+  }
+
+  .btn-shop { background: linear-gradient(180deg, #d9f2ff 0%, var(--pastel-sky) 100%); }
+  .btn-gacha { background: linear-gradient(180deg, #fff1bd 0%, var(--pastel-butter) 100%); }
+  .btn-exchange { background: linear-gradient(180deg, #ffe3f0 0%, var(--pastel-pink) 100%); }
+  .btn-dex { background: linear-gradient(180deg, #e7dfff 0%, var(--pastel-lavender) 100%); }
+
+  .controls-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .action-btn {
+    min-height: 48px;
+    border: 2px solid rgba(255, 255, 255, 0.88);
+    border-radius: 15px;
+    color: #362c4a;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    box-shadow: 0 4px 0 rgba(92, 106, 134, 0.28);
+    transition: transform 0.08s ease;
+  }
+
+  .action-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 rgba(92, 106, 134, 0.28);
+  }
+
+  .action-btn.disabled-full {
+    opacity: 0.65;
+  }
+
+  .action-btn .main-label {
+    font-size: 13px;
+  }
+
+  .action-btn .sub-label {
+    font-size: 9px;
+    opacity: 0.88;
+    font-weight: 700;
+  }
+
+  .btn-food { background: linear-gradient(180deg, #ffd1bd 0%, var(--pastel-peach) 100%); }
+  .btn-pet  { background: linear-gradient(180deg, #ffc9e1 0%, var(--pastel-pink) 100%); }
+  .btn-game { background: linear-gradient(180deg, #c2f5e8 0%, var(--pastel-mint) 100%); }
+  .btn-ad   { background: linear-gradient(180deg, #dfd4ff 0%, var(--pastel-lavender) 100%); }
+
+  /* モーダル */
+  .modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(58, 52, 78, 0.62);
+    backdrop-filter: blur(2px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    z-index: 20;
+  }
+
+  .modal-backdrop.active {
+    display: flex;
+  }
+
+  .modal-card {
+    width: 100%;
+    max-height: 92%;
+    display: flex;
+    flex-direction: column;
+    background: #fffcf7;
+    border: 2.5px solid #96b8d8;
+    border-radius: 18px;
+    padding: 12px;
+    text-align: center;
+    box-shadow: 0 10px 26px rgba(52, 46, 74, 0.28);
+  }
+
+  .modal-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #4f4278;
+    margin-bottom: 3px;
+    flex-shrink: 0;
+  }
+
+  .modal-desc {
+    font-size: 10.5px;
+    color: var(--ink-sub);
+    margin-bottom: 8px;
+    line-height: 1.35;
+    flex-shrink: 0;
+  }
+
+  .exchange-coin-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: #fff8dc;
+    border: 1.5px solid #e6c673;
+    border-radius: 12px;
+    padding: 7px 9px;
+    margin-bottom: 6px;
+    flex-shrink: 0;
+  }
+
+  .item-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 8px;
+    text-align: left;
+    overflow-y: auto;
+    max-height: 50dvh;
+    padding-right: 2px;
+    flex: 1;
+  }
+
+  .item-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: #f5f8fc;
+    border: 1.5px solid #cad7e6;
+    border-radius: 12px;
+    padding: 6px 8px;
+    flex-shrink: 0;
+  }
+
+  .snack-thumb-canvas {
+    width: 40px;
+    height: 40px;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    background: #fffdf8;
+    border: 1.5px solid #d4dfed;
+    border-radius: 10px;
+    flex-shrink: 0;
+  }
+
+  .item-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .item-name {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #382e4d;
+  }
+
+  .item-stat {
+    font-size: 9.5px;
+    color: #5d5675;
+    margin-top: 1px;
+    line-height: 1.3;
+  }
+
+  .item-pref {
+    font-size: 9.5px;
+    font-weight: 800;
+    margin-top: 2px;
+  }
+  .pref-love { color: #c4457c; }
+  .pref-like { color: #367863; }
+  .pref-dislike { color: #8a5a36; }
+
+  .item-action-btn {
+    padding: 6px 9px;
+    border-radius: 9px;
+    border: 1.5px solid #9cb0c9;
+    background: #e9f2ff;
+    color: #332947;
+    font-size: 10.5px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .item-action-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .modal-footer-btns {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-shrink: 0;
+    padding-top: 2px;
+  }
+
+  .modal-close-btn {
+    padding: 7px 16px;
+    border-radius: 10px;
+    border: 1.5px solid #b8c6d8;
+    background: #eef3fa;
+    color: var(--ink);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .game-select-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-bottom: 8px;
+  }
+
+  .game-mode-btn {
+    background: #f3f8ff;
+    border: 1.5px solid #9eb9d6;
+    border-radius: 12px;
+    padding: 9px 10px;
+    text-align: left;
+    cursor: pointer;
+    color: #352c4a;
+  }
+  .game-mode-btn strong {
+    display: block;
+    font-size: 12px;
+  }
+  .game-mode-btn span {
+    font-size: 10px;
+    color: var(--ink-sub);
+  }
+
+  .minigame-screen {
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .minigame-screen.active {
+    display: flex;
+  }
+
+  .minigame-arena {
+    position: relative;
+    width: 100%;
+    height: 215px;
+    background: linear-gradient(180deg, #dff3ff 0%, #e4f7ec 100%);
+    border: 2px solid #a9c4dc;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .star-target {
+    position: absolute;
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    background: radial-gradient(circle, #fffbe0 0%, var(--pastel-butter) 70%, #f7cb68 100%);
+    border: 2px solid #fff;
+    color: #57416b;
+    font-size: 20px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 3px 8px rgba(186, 152, 72, 0.35);
+  }
+
+  .pulse-ring-btn {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    border: 3px solid #7f63c7;
+    background: #fff4c2;
+    color: #46326b;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .pulse-ring-btn.sweet-spot {
+    background: #ffadd2;
+    border-color: #d64b8a;
+    box-shadow: 0 0 18px rgba(255, 130, 185, 0.85);
+  }
+
+  .gacha-result-box {
+    background: #f6f1ff;
+    border: 1.5px dashed #b49ef2;
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 8px;
+    min-height: 76px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ad-box {
+    background: #f5f2ff;
+    border: 1.5px dashed #b49ef2;
+    border-radius: 14px;
+    padding: 16px 12px;
+    margin-bottom: 10px;
+  }
+
+  .ad-banner-card {
+    background: linear-gradient(135deg, #fff5d6 0%, #ffe3f1 55%, #e6f4ff 100%);
+    border: 2px solid #c5b3f2;
+    border-radius: 14px;
+    padding: 14px 12px;
+    margin-bottom: 10px;
+  }
+
+  .ad-banner-tag {
+    display: inline-block;
+    font-size: 9.5px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid #b5a3e6;
+    color: #5a438a;
+    margin-bottom: 6px;
+  }
+
+  .ad-timer {
+    font-size: 24px;
+    font-weight: 900;
+    color: #7b5cd6;
+    margin: 4px 0;
+  }
+
+  .hint-line {
+    font-size: 10px;
+    color: var(--ink-sub);
+  }
+</style>
+</head>
+<body>
+  <div class="phone-frame" id="phoneFrame">
+    <canvas class="garden-bg" id="gardenCanvas" width="90" height="160"></canvas>
+
+    <!-- 上部HUD -->
+    <div class="top-hud">
+      <div style="font-size:11px;font-weight:900;letter-spacing:.12em;color:#6b6482;text-align:center;margin:0 0 3px;">ラボスター</div>
+      <div class="header-row">
+        <span class="stage-badge" id="stageBadge">段階 1/4：卵</span>
+        <span class="creature-name" id="creatureName">すずらん卵</span>
+        <div class="header-btns">
+          <button class="small-hud-btn" id="soundToggleBtn">🔊 音ON</button>
+          <button class="small-hud-btn" id="resetBtn">リセット</button>
+        </div>
+      </div>
+      <div class="sub-meta-row">
+        <span class="coin-pill" id="coinDisplay">🪙 40 コイン</span>
+        <span class="star-pill" id="starDisplay">⭐ 0 ほし</span>
+        <span class="day-pill" id="dayDisplay">🌿 飼育 1日目</span>
+      </div>
+      <div class="gauges">
+        <div class="gauge-item">
+          <span>まんぷく度</span>
+          <div class="gauge-bar-bg">
+            <div class="gauge-bar-fill fill-food" id="barFood"></div>
+          </div>
+          <span class="gauge-val" id="valFood">45</span>
+        </div>
+        <div class="gauge-item">
+          <span>ごきげん度</span>
+          <div class="gauge-bar-bg">
+            <div class="gauge-bar-fill fill-mood" id="barMood"></div>
+          </div>
+          <span class="gauge-val" id="valMood">45</span>
+        </div>
+        <div class="gauge-item">
+          <span>成長度</span>
+          <div class="gauge-bar-bg">
+            <div class="gauge-bar-fill fill-grow" id="barGrow"></div>
+          </div>
+          <span class="gauge-val" id="valGrow">0</span>
+        </div>
+      </div>
+      <div class="cum-progress-line">
+        <span id="cumFoodText">累計ごはん: 0/100</span>
+        <span id="cumMoodText">累計ごきげん: 0/100</span>
+      </div>
+    </div>
+
+    <!-- 中央飼育庭 -->
+    <div class="stage-area">
+      <div class="speech-bubble" id="speechBubble">……コポ、コポ。累計+100ごとに成長度+10！</div>
+      <div class="creature-platform" id="creatureTapArea">
+        <div class="equipped-hat-badge" id="equippedHatBadge">🎩 帽子なし</div>
+        <div class="ground-shadow"></div>
+        <canvas class="pixel-canvas" id="pixelCanvas" width="64" height="64"></canvas>
+
+        <div class="offering-snack-box" id="offeringSnackBox" title="タップしてあげよう！">
+          <canvas id="offeringSnackCanvas" width="16" height="16"></canvas>
+          <span class="offering-snack-label" id="offeringSnackLabel">タップであげる</span>
+        </div>
+      </div>
+      <div class="toys-row" id="toysRow"></div>
+    </div>
+
+    <!-- 下部ボタン群 -->
+    <div class="bottom-area">
+      <button class="dex-complete-banner" id="btnPutInDex">📖 最終段階達成！図鑑に入れて次の卵へ</button>
+
+      <div class="sub-actions-row">
+        <button class="mini-pill-btn btn-shop" id="btnOpenShop">🛒 ショップ</button>
+        <button class="mini-pill-btn btn-gacha" id="btnOpenGacha">🎰 ガチャ</button>
+        <button class="mini-pill-btn btn-exchange" id="btnOpenExchange">⭐ ほし交換</button>
+        <button class="mini-pill-btn btn-dex" id="btnOpenDex">📖 図鑑</button>
+      </div>
+      <div class="controls-grid">
+        <button class="action-btn btn-food" id="btnFood">
+          <span class="main-label">🍙 ごはん</span>
+          <span class="sub-label" id="foodSubLabel">おやつを選んで画面に表示</span>
+        </button>
+        <button class="action-btn btn-pet" id="btnPet">
+          <span class="main-label">🫧 なでる</span>
+          <span class="sub-label">ごきげん+10（累計100で成長+10）</span>
+        </button>
+        <button class="action-btn btn-game" id="btnGame">
+          <span class="main-label">✨ ミニゲーム</span>
+          <span class="sub-label">遊んで⭐ほしを集めよう</span>
+        </button>
+        <button class="action-btn btn-ad" id="btnAd">
+          <span class="main-label">📺 広告ボーナス</span>
+          <span class="sub-label">任意の広告視聴で報酬（準備中）</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 餌選択モーダル -->
+    <div class="modal-backdrop" id="feedModal">
+      <div class="modal-card">
+        <div class="modal-title">🍙 おやつをえらぶ</div>
+        <div class="modal-desc" id="feedModalDesc">押すと画面におやつイラストが出るよ！タップであげよう</div>
+        <div class="item-list" id="feedItemList"></div>
+        <div class="modal-footer-btns">
+          <button class="modal-close-btn" id="closeFeedBtn">とじる</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ショップモーダル -->
+    <div class="modal-backdrop" id="shopModal">
+      <div class="modal-card">
+        <div class="modal-title">🛒 飼育庭のえさショップ</div>
+        <div class="modal-desc" id="shopCoinText">所持コイン: 40</div>
+        <div class="item-list" id="shopItemList"></div>
+        <div class="modal-footer-btns">
+          <button class="modal-close-btn" id="closeShopBtn">とじる</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ガチャモーダル -->
+    <div class="modal-backdrop" id="gachaModal">
+      <div class="modal-card">
+        <div class="modal-title">🎰 ふしぎのえさガチャ（50コイン）</div>
+        <div class="modal-desc">コイン3枚(30%)/5枚(10%)/星1(3%)/普通おやつ/ちょっといい(15%)/めっちゃいい(7%)</div>
+        <div class="gacha-result-box" id="gachaResultBox">
+          <div class="modal-desc" style="margin:0;">ボタンを押してガチャを引いてみよう！</div>
+        </div>
+        <div class="modal-footer-btns">
+          <button class="item-action-btn" id="btnPullGacha" style="background:#ffe9a8; padding:7px 14px;">🎰 1回引く（50🪙）</button>
+          <button class="modal-close-btn" id="closeGachaBtn">とじる</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 星交換モーダル -->
+    <div class="modal-backdrop" id="exchangeModal">
+      <div class="modal-card">
+        <div class="modal-title">⭐ ほしアイテム・コイン交換所</div>
+        <div class="modal-desc" id="exchangeStarText">所持ほし: ⭐ 0</div>
+        <div class="exchange-coin-box">
+          <div class="item-info">
+            <div class="item-name">🪙 コイン交換（⭐2 → 🪙3）</div>
+            <div class="item-stat">ほし2個をコイン3枚に交換できます</div>
+          </div>
+          <button class="item-action-btn" id="btnExchangeStarToCoin" style="background:#ffe9a8;">⭐2 → 🪙3</button>
+        </div>
+        <div class="item-list" id="exchangeItemList"></div>
+        <div class="modal-footer-btns">
+          <button class="modal-close-btn" id="closeExchangeBtn">とじる</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 図鑑モーダル -->
+    <div class="modal-backdrop" id="dexModal">
+      <div class="modal-card">
+        <div class="modal-title">📖 そだてたイキモノ図鑑</div>
+        <div class="modal-desc" id="dexSummaryText">登録数: 0体</div>
+        <div class="item-list" id="dexList"></div>
+        <div class="modal-footer-btns">
+          <button class="modal-close-btn" id="closeDexBtn">とじる</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ミニゲーム画面 -->
+    <div class="modal-backdrop" id="gameModal">
+      <div class="modal-card">
+        <div class="modal-title" id="gameModalTitle">✨ ミニゲームをえらぶ</div>
+        <div class="modal-desc" id="gameModalDesc">遊んで「⭐ ほし」を集めよう！</div>
+        <div class="game-select-grid" id="gameSelectScreen">
+          <button class="game-mode-btn" id="startGame1">
+            <strong>① ほしつぶキャッチ（5秒）</strong>
+            <span>画面に出る★をタップして集めよう！</span>
+          </button>
+          <button class="game-mode-btn" id="startGame2">
+            <strong>② ふわふわおとしもの（6秒）</strong>
+            <span>上から落ちてくる★をキャッチしよう！</span>
+          </button>
+          <button class="game-mode-btn" id="startGame3">
+            <strong>③ きらきらタイミング（6秒）</strong>
+            <span>ボタンがピンクに光った瞬間にタップ！</span>
+          </button>
+        </div>
+        <div class="minigame-screen" id="minigamePlayScreen">
+          <div class="minigame-arena" id="gameArena"></div>
+          <div class="modal-desc" id="gameScoreText" style="margin:0;">獲得ほし: 0</div>
+        </div>
+        <div class="modal-footer-btns">
+          <button class="modal-close-btn" id="backOrCloseGameBtn">とじる</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 報酬型広告の準備中案内 -->
+    <div class="modal-backdrop" id="adModal">
+      <div class="modal-card">
+        <div class="modal-title">📺 広告ボーナス</div>
+        <div class="modal-desc" style="margin:10px 0 14px;">任意で広告を視聴するとゲーム内アイテムがもらえる機能を準備中だよ。広告の再生が完了するまでは報酬は付与されません。</div>
+        <button class="modal-close-btn" id="cancelAdBtn">とじる</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const STORAGE_KEY = "mystery_pet_garden_v9_audio_mobile";
+
+  // Web Audio API サウンドエンジン（BGM＆各種効果音）
+  const soundEngine = (() => {
+    let ctx = null;
+    let enabled = true;
+    let bgmTimer = null;
+    let step = 0;
+
+    // パステル庭風の穏やかなアルペジオ音階（Hz）
+    const melody = [
+      523.25, 659.25, 783.99, 659.25,
+      587.33, 698.46, 880.00, 698.46,
+      493.88, 659.25, 783.99, 659.25,
+      523.25, 659.25, 783.99, 1046.50
+    ];
+
+    function ensureContext() {
+      if (!enabled) return null;
+      if (!ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        ctx = new AudioCtx();
+      }
+      if (ctx.state === "suspended") {
+        ctx.resume().catch(() => {});
+      }
+      return ctx;
+    }
+
+    function playTone(freq, duration, type = "sine", volume = 0.06, delay = 0, slideTo = null) {
+      const audioCtx = ensureContext();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideTo), now + duration);
+      }
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(volume, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    function startBgm() {
+      if (!enabled || bgmTimer) return;
+      ensureContext();
+      bgmTimer = setInterval(() => {
+        if (!enabled || !ctx || ctx.state !== "running") return;
+        const note = melody[step % melody.length];
+        playTone(note, 0.24, "triangle", 0.024, 0);
+        if (step % 4 === 0) {
+          playTone(note * 0.5, 0.42, "sine", 0.022, 0);
+        }
+        step += 1;
+      }, 360);
+    }
+
+    function stopBgm() {
+      clearInterval(bgmTimer);
+      bgmTimer = null;
+    }
+
+    function setEnabled(val) {
+      enabled = !!val;
+      if (enabled) {
+        startBgm();
+        playTone(659.25, 0.12, "triangle", 0.07, 0);
+      } else {
+        stopBgm();
+      }
+    }
+
+    return {
+      unlockAndStartBgm() {
+        if (!enabled) return;
+        ensureContext();
+        startBgm();
+      },
+      setEnabled,
+      isEnabled: () => enabled,
+      click() {
+        playTone(740, 0.055, "sine", 0.055, 0, 880);
+      },
+      eat() {
+        playTone(440, 0.08, "triangle", 0.075, 0, 560);
+        playTone(587.33, 0.09, "triangle", 0.075, 0.09, 740);
+        playTone(783.99, 0.12, "sine", 0.07, 0.18);
+      },
+      gamePop() {
+        playTone(880, 0.07, "sine", 0.07, 0, 1174.66);
+      },
+      gameFinish() {
+        playTone(523.25, 0.11, "triangle", 0.075, 0);
+        playTone(659.25, 0.11, "triangle", 0.075, 0.11);
+        playTone(783.99, 0.18, "triangle", 0.08, 0.22);
+      },
+      cry(stage = 0) {
+        const base = stage === 0 ? 392 : stage === 1 ? 523.25 : stage === 2 ? 440 : 587.33;
+        playTone(base, 0.12, "sine", 0.08, 0, base * 1.25);
+        playTone(base * 1.18, 0.14, "triangle", 0.07, 0.11, base * 0.92);
+      },
+      evolve() {
+        const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+        notes.forEach((n, i) => {
+          playTone(n, 0.16, "triangle", 0.085, i * 0.09);
+        });
+      }
+    };
+  })();
+
+  // 5種類の見た目・形（shapeId）× パステルカラー × 進化傾向
+  const EGG_VARIANTS = [
+    {
+      id: "lavender",
+      shapeId: "bunny",
+      shapeName: "ツノうさぎ型",
+      label: "すずらん卵",
+      main: "#d8c7ff",
+      shade: "#b49cf5",
+      highlight: "#ffffff",
+      accent: "#9ce8d5",
+      favoredType: "psychic"
+    },
+    {
+      id: "mint",
+      shapeId: "jelly",
+      shapeName: "しずくクラゲ型",
+      label: "ミントの雫卵",
+      main: "#9ce8d5",
+      shade: "#6ec7b1",
+      highlight: "#e8fff9",
+      accent: "#ffadd2",
+      favoredType: "cosmic"
+    },
+    {
+      id: "peach",
+      shapeId: "starball",
+      shapeName: "ほしほっぺ丸型",
+      label: "ももいろ星卵",
+      main: "#ffb59b",
+      shade: "#e6896b",
+      highlight: "#fff3eb",
+      accent: "#ffe58f",
+      favoredType: "cosmic"
+    },
+    {
+      id: "sky",
+      shapeId: "cloud",
+      shapeName: "もくもく雲型",
+      label: "そらいろ雲卵",
+      main: "#bfe6ff",
+      shade: "#8ec5eb",
+      highlight: "#ffffff",
+      accent: "#c9b6ff",
+      favoredType: "psychic"
+    },
+    {
+      id: "butter",
+      shapeId: "honey",
+      shapeName: "ハニー角尻尾型",
+      label: "ひだまり蜜卵",
+      main: "#ffe58f",
+      shade: "#e6be5c",
+      highlight: "#fffdf0",
+      accent: "#ffadd2",
+      favoredType: "cosmic"
+    }
+  ];
+
+  const FOODS = {
+    star_cookie: {
+      id: "star_cookie",
+      name: "ほしあじクッキー",
+      desc: "普通のおやつ。サクッと香ばしい星型クッキー。",
+      food: 16, mood: 5, price: 15,
+      prefs: { 0: "like", 1: "like", 2: "normal", cosmic: "normal", psychic: "like" }
+    },
+    moss_berry: {
+      id: "moss_berry",
+      name: "コケイチゴ",
+      desc: "ちょっといいおやつ。みずみずしい庭のベリー。",
+      food: 22, mood: 9, price: 25,
+      prefs: { 0: "normal", 1: "love", 2: "like", cosmic: "like", psychic: "normal" }
+    },
+    nebula_pudding: {
+      id: "nebula_pudding",
+      name: "ネビュラ・プリン",
+      desc: "ちょっといいおやつ。ぷるぷる揺れる星雲プリン。",
+      food: 26, mood: 12, price: 40,
+      prefs: { 0: "dislike", 1: "normal", 2: "love", cosmic: "love", psychic: "like" }
+    },
+    galaxy_jelly: {
+      id: "galaxy_jelly",
+      name: "ギャラクシー・ゼリー",
+      desc: "めっちゃいいおやつ！銀河のきらめきがぎっしり。",
+      food: 32, mood: 16, price: null,
+      prefs: { 0: "normal", 1: "like", 2: "like", cosmic: "love", psychic: "normal" }
+    },
+    prism_shroom: {
+      id: "prism_shroom",
+      name: "プリズム・キノコ",
+      desc: "めっちゃいいおやつ！虹色に光る不思議なキノコ。",
+      food: 24, mood: 20, price: null,
+      prefs: { 0: "dislike", 1: "love", 2: "dislike", cosmic: "dislike", psychic: "love" }
+    }
+  };
+
+  const EXCHANGE_ITEMS = [
+    { id: "hat_star", category: "hat", icon: "⭐", name: "とんがりスター帽", cost: 12, desc: "頭の上に星がきらめく帽子" },
+    { id: "hat_beret", category: "hat", icon: "🫐", name: "もこもこベレー", cost: 15, desc: "パステル庭に似合うふんわりベレー" },
+    { id: "hat_crown", category: "hat", icon: "👑", name: "ふしぎクラウン", cost: 18, desc: "ちょっと奇妙で気高い王冠" },
+    { id: "toy_plush", category: "toy", icon: "🧸", name: "ぬいぐるみ", cost: 12, desc: "お庭に置くやわらかぬいぐるみ" },
+    { id: "toy_ball", category: "toy", icon: "⚽", name: "パステルボール", cost: 14, desc: "ころころ転がる遊び用ボール" },
+    { id: "toy_cushion", category: "toy", icon: "🛋️", name: "クッション", cost: 16, desc: "お昼寝にぴったりのクッション" }
+  ];
+
+  const STAGE_REWARD_COINS = { 1: 10, 2: 15, 3: 20 };
+
+  function pickRandomEggVariant() {
+    return EGG_VARIANTS[Math.floor(Math.random() * EGG_VARIANTS.length)];
+  }
+
+  function makeNewCreatureState(keepMeta) {
+    const egg = pickRandomEggVariant();
+    return {
+      food: 45,
+      mood: 45,
+      grow: 0,
+      cumFood: 0,
+      cumMood: 0,
+      coins: keepMeta ? keepMeta.coins : 40,
+      stars: keepMeta ? keepMeta.stars : 0,
+      days: 1,
+      lastTimestamp: Date.now(),
+      foodTotal: egg.favoredType === "cosmic" ? 10 : 0,
+      moodTotal: egg.favoredType === "psychic" ? 10 : 0,
+      evolvedType: null,
+      eggVariantId: egg.id,
+      soundEnabled: keepMeta ? keepMeta.soundEnabled : true,
+      unlockedItems: keepMeta ? keepMeta.unlockedItems : {},
+      equippedHat: keepMeta ? keepMeta.equippedHat : null,
+      activeToys: keepMeta ? keepMeta.activeToys : {},
+      inventory: keepMeta ? keepMeta.inventory : {
+        star_cookie: 3,
+        moss_berry: 1,
+        nebula_pudding: 0,
+        galaxy_jelly: 0,
+        prism_shroom: 0
+      },
+      pokedex: keepMeta ? keepMeta.pokedex : [],
+      lastLine: `あたらしい「${egg.label}」（${egg.shapeName}）が来たよ！`
+    };
+  }
+
+  let state = loadState();
+  let tick = 0;
+  let offeredFoodId = null;
+  soundEngine.setEnabled(state.soundEnabled !== false);
+
+  // スマホで最初の操作時にBGMを自動開始
+  document.addEventListener("pointerdown", () => {
+    soundEngine.unlockAndStartBgm();
+  }, { passive: true });
+
+  const el = {
+    gardenCanvas: document.getElementById("gardenCanvas"),
+    stageBadge: document.getElementById("stageBadge"),
+    creatureName: document.getElementById("creatureName"),
+    soundToggleBtn: document.getElementById("soundToggleBtn"),
+    coinDisplay: document.getElementById("coinDisplay"),
+    starDisplay: document.getElementById("starDisplay"),
+    dayDisplay: document.getElementById("dayDisplay"),
+    barFood: document.getElementById("barFood"),
+    barMood: document.getElementById("barMood"),
+    barGrow: document.getElementById("barGrow"),
+    valFood: document.getElementById("valFood"),
+    valMood: document.getElementById("valMood"),
+    valGrow: document.getElementById("valGrow"),
+    cumFoodText: document.getElementById("cumFoodText"),
+    cumMoodText: document.getElementById("cumMoodText"),
+    speechBubble: document.getElementById("speechBubble"),
+    creatureTapArea: document.getElementById("creatureTapArea"),
+    equippedHatBadge: document.getElementById("equippedHatBadge"),
+    toysRow: document.getElementById("toysRow"),
+    canvas: document.getElementById("pixelCanvas"),
+    offeringSnackBox: document.getElementById("offeringSnackBox"),
+    offeringSnackCanvas: document.getElementById("offeringSnackCanvas"),
+    offeringSnackLabel: document.getElementById("offeringSnackLabel"),
+    btnPutInDex: document.getElementById("btnPutInDex"),
+    foodSubLabel: document.getElementById("foodSubLabel"),
+    btnFood: document.getElementById("btnFood"),
+    btnPet: document.getElementById("btnPet"),
+    btnGame: document.getElementById("btnGame"),
+    btnAd: document.getElementById("btnAd"),
+    btnOpenShop: document.getElementById("btnOpenShop"),
+    btnOpenGacha: document.getElementById("btnOpenGacha"),
+    btnOpenExchange: document.getElementById("btnOpenExchange"),
+    btnOpenDex: document.getElementById("btnOpenDex"),
+    resetBtn: document.getElementById("resetBtn"),
+
+    feedModal: document.getElementById("feedModal"),
+    feedModalDesc: document.getElementById("feedModalDesc"),
+    feedItemList: document.getElementById("feedItemList"),
+    closeFeedBtn: document.getElementById("closeFeedBtn"),
+
+    shopModal: document.getElementById("shopModal"),
+    shopCoinText: document.getElementById("shopCoinText"),
+    shopItemList: document.getElementById("shopItemList"),
+    closeShopBtn: document.getElementById("closeShopBtn"),
+
+    gachaModal: document.getElementById("gachaModal"),
+    gachaResultBox: document.getElementById("gachaResultBox"),
+    btnPullGacha: document.getElementById("btnPullGacha"),
+    closeGachaBtn: document.getElementById("closeGachaBtn"),
+
+    exchangeModal: document.getElementById("exchangeModal"),
+    exchangeStarText: document.getElementById("exchangeStarText"),
+    btnExchangeStarToCoin: document.getElementById("btnExchangeStarToCoin"),
+    exchangeItemList: document.getElementById("exchangeItemList"),
+    closeExchangeBtn: document.getElementById("closeExchangeBtn"),
+
+    dexModal: document.getElementById("dexModal"),
+    dexSummaryText: document.getElementById("dexSummaryText"),
+    dexList: document.getElementById("dexList"),
+    closeDexBtn: document.getElementById("closeDexBtn"),
+
+    gameModal: document.getElementById("gameModal"),
+    gameModalTitle: document.getElementById("gameModalTitle"),
+    gameModalDesc: document.getElementById("gameModalDesc"),
+    gameSelectScreen: document.getElementById("gameSelectScreen"),
+    minigamePlayScreen: document.getElementById("minigamePlayScreen"),
+    startGame1: document.getElementById("startGame1"),
+    startGame2: document.getElementById("startGame2"),
+    startGame3: document.getElementById("startGame3"),
+    gameArena: document.getElementById("gameArena"),
+    gameScoreText: document.getElementById("gameScoreText"),
+    backOrCloseGameBtn: document.getElementById("backOrCloseGameBtn"),
+
+
+    adModal: document.getElementById("adModal"),
+    cancelAdBtn: document.getElementById("cancelAdBtn")
+  };
+
+  const gCtx = el.gardenCanvas.getContext("2d");
+  gCtx.imageSmoothingEnabled = false;
+  const ctx = el.canvas.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  const offSnackCtx = el.offeringSnackCanvas.getContext("2d");
+  offSnackCtx.imageSmoothingEnabled = false;
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return makeNewCreatureState(null);
+      const parsed = JSON.parse(raw);
+      const base = makeNewCreatureState(null);
+      return {
+        ...base,
+        ...parsed,
+        eggVariantId: parsed.eggVariantId || base.eggVariantId,
+        soundEnabled: typeof parsed.soundEnabled === "boolean" ? parsed.soundEnabled : true,
+        unlockedItems: { ...(parsed.unlockedItems || {}) },
+        activeToys: { ...(parsed.activeToys || {}) },
+        inventory: { ...base.inventory, ...(parsed.inventory || {}) },
+        pokedex: Array.isArray(parsed.pokedex) ? parsed.pokedex : []
+      };
+    } catch {
+      return makeNewCreatureState(null);
+    }
+  }
+
+  function saveState() {
+    state.lastTimestamp = Date.now();
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {}
+  }
+
+  function clamp(v, min, max) {
+    return Math.max(min, Math.min(max, v));
+  }
+
+  function getEggVariant() {
+    return EGG_VARIANTS.find((e) => e.id === state.eggVariantId) || EGG_VARIANTS[0];
+  }
+
+  function getStage() {
+    if (state.grow < 30) return 0;
+    if (state.grow < 65) return 1;
+    if (state.grow < 100) return 2;
+    if (!state.evolvedType) {
+      state.evolvedType = state.foodTotal > state.moodTotal ? "cosmic" : "psychic";
+      saveState();
+    }
+    return 3;
+  }
+
+  function getPrefKey() {
+    const st = getStage();
+    if (st === 3) return state.evolvedType || "cosmic";
+    return String(st);
+  }
+
+  function getPrefLabel(pref) {
+    if (pref === "love") return { text: "♥ 大好き！（ごきげんUP）", cls: "pref-love", moodMult: 1.35 };
+    if (pref === "dislike") return { text: "△ ちょっと苦手", cls: "pref-dislike", moodMult: 0.4 };
+    return { text: "○ ふつう", cls: "pref-like", moodMult: 1.0 };
+  }
+
+  function getCreatureMeta(stage) {
+    const egg = getEggVariant();
+    const basePrefix = egg.label.replace(/卵$|の雫卵$|星卵$|雲卵$|蜜卵$/, "");
+    if (stage === 0) return { badge: "段階 1/4：卵", name: egg.label };
+    if (stage === 1) return { badge: "段階 2/4：幼体", name: `${basePrefix}ピコ` };
+    if (stage === 2) return { badge: "段階 3/4：成体", name: `${basePrefix}モフ` };
+    if (state.evolvedType === "cosmic") return { badge: "段階 4/4：最終進化", name: `${basePrefix}・コズミック体` };
+    return { badge: "段階 4/4：最終進化", name: `${basePrefix}・サイキック体` };
+  }
+
+  function spawnFloatText(text) {
+    const div = document.createElement("div");
+    div.className = "float-effect";
+    div.textContent = text;
+    el.creatureTapArea.appendChild(div);
+    setTimeout(() => div.remove(), 920);
+  }
+
+  function applyStats({ food = 0, mood = 0, coins = 0, stars = 0, say = null, fx = null }) {
+    const prevStage = getStage();
+    let growGain = 0;
+
+    if (food > 0) {
+      state.food = clamp(state.food + food, 0, 100);
+      state.foodTotal += food;
+      const prevFoodHundreds = Math.floor(state.cumFood / 100);
+      state.cumFood += food;
+      const nextFoodHundreds = Math.floor(state.cumFood / 100);
+      if (nextFoodHundreds > prevFoodHundreds) {
+        growGain += (nextFoodHundreds - prevFoodHundreds) * 10;
+      }
+    } else if (food < 0) {
+      state.food = clamp(state.food + food, 0, 100);
+    }
+
+    if (mood > 0) {
+      state.mood = clamp(state.mood + mood, 0, 100);
+      state.moodTotal += mood;
+      const prevMoodHundreds = Math.floor(state.cumMood / 100);
+      state.cumMood += mood;
+      const nextMoodHundreds = Math.floor(state.cumMood / 100);
+      if (nextMoodHundreds > prevMoodHundreds) {
+        growGain += (nextMoodHundreds - prevMoodHundreds) * 10;
+      }
+    } else if (mood < 0) {
+      state.mood = clamp(state.mood + mood, 0, 100);
+    }
+
+    if (growGain > 0) {
+      state.grow = clamp(state.grow + growGain, 0, 100);
+      spawnFloatText(`累計100達成! 成長+${growGain}`);
+    }
+
+    state.coins = Math.max(0, state.coins + coins);
+    state.stars = Math.max(0, state.stars + stars);
+
+    const nextStage = getStage();
+    let rewardMsg = "";
+    if (nextStage > prevStage) {
+      soundEngine.evolve();
+      let bonusCoins = 0;
+      for (let s = prevStage + 1; s <= nextStage; s++) {
+        bonusCoins += STAGE_REWARD_COINS[s] || 0;
+      }
+      if (bonusCoins > 0) {
+        state.coins += bonusCoins;
+        rewardMsg = `（進化ボーナス +${bonusCoins}コイン！）`;
+      }
+      const meta = getCreatureMeta(nextStage);
+      state.lastLine = nextStage === 3
+        ? `★最終進化！「${meta.name}」になったよ！図鑑に入れられるね！${rewardMsg}`
+        : `★進化した！「${meta.name}」になったよ！${rewardMsg}`;
+      spawnFloatText(`★ EVOLVE! +${bonusCoins}🪙`);
+    } else if (say) {
+      state.lastLine = say;
+    }
+
+    if (fx) spawnFloatText(fx);
+    saveState();
+    updateUI();
+  }
+
+  function applyOfflineProgress() {
+    const now = Date.now();
+    const elapsedSec = Math.max(0, Math.floor((now - (state.lastTimestamp || now)) / 1000));
+    if (elapsedSec >= 10) {
+      const minutes = Math.min(1440, Math.floor(elapsedSec / 60));
+      if (minutes > 0) {
+        state.food = clamp(state.food - Math.floor(minutes * 0.4), 0, 100);
+        state.mood = clamp(state.mood - Math.floor(minutes * 0.35), 0, 100);
+        state.days += Math.floor(minutes / 60);
+        state.lastLine = `おかえり！${minutes}分の時間が流れたよ。`;
+      }
+    }
+    saveState();
+  }
+
+  function putCurrentInPokedexAndNextEgg() {
+    if (getStage() !== 3) return;
+    soundEngine.evolve();
+    const egg = getEggVariant();
+    const meta = getCreatureMeta(3);
+
+    state.pokedex.unshift({
+      name: meta.name,
+      eggLabel: egg.label,
+      shapeName: egg.shapeName,
+      mainColor: egg.main,
+      evolvedType: state.evolvedType || "cosmic",
+      days: state.days,
+      registeredAt: new Date().toLocaleDateString("ja-JP")
+    });
+
+    const keep = {
+      coins: state.coins,
+      stars: state.stars,
+      soundEnabled: state.soundEnabled,
+      unlockedItems: state.unlockedItems,
+      equippedHat: state.equippedHat,
+      activeToys: state.activeToys,
+      inventory: state.inventory,
+      pokedex: state.pokedex
+    };
+
+    offeredFoodId = null;
+    state = makeNewCreatureState(keep);
+    const nextEgg = getEggVariant();
+    state.lastLine = `「${meta.name}」を図鑑に登録！あたらしい「${nextEgg.label}」（${nextEgg.shapeName}）が来たよ！`;
+    saveState();
+    updateUI();
+    spawnFloatText("📖 図鑑登録＆新卵!");
+  }
+
+  function openDexModal() {
+    el.dexSummaryText.textContent = `図鑑登録数: ${state.pokedex.length}体`;
+    el.dexList.innerHTML = "";
+
+    if (state.pokedex.length === 0) {
+      el.dexList.innerHTML = `<div class="modal-desc" style="margin:12px 0;">まだ図鑑にモンスターがいません。最終段階（4/4）まで育てて図鑑に入れよう！</div>`;
+    } else {
+      state.pokedex.forEach((entry, idx) => {
+        const typeLabel = entry.evolvedType === "cosmic" ? "コズミック体" : "サイキック体";
+        const row = document.createElement("div");
+        row.className = "item-row";
+        row.innerHTML = `
+          <div style="width:24px;height:24px;border-radius:7px;background:${entry.mainColor};border:1.5px solid #96b8d8;flex-shrink:0;"></div>
+          <div class="item-info">
+            <div class="item-name">No.${state.pokedex.length - idx} ${entry.name}</div>
+            <div class="item-stat">${entry.eggLabel}（${entry.shapeName || ""}） / ${typeLabel} / 飼育${entry.days}日（${entry.registeredAt}）</div>
+          </div>
+        `;
+        el.dexList.appendChild(row);
+      });
+    }
+
+    el.dexModal.classList.add("active");
+  }
+
+  function drawSnackArt(targetCtx, foodId) {
+    targetCtx.clearRect(0, 0, 16, 16);
+    const p = (x, y, c) => { targetCtx.fillStyle = c; targetCtx.fillRect(x, y, 1, 1); };
+    const r = (x, y, w, h, c) => { targetCtx.fillStyle = c; targetCtx.fillRect(x, y, w, h); };
+
+    if (foodId === "star_cookie") {
+      r(7, 2, 2, 2, "#f7c97e");
+      r(5, 4, 6, 3, "#f7c97e");
+      r(2, 6, 12, 3, "#eab362");
+      r(4, 9, 8, 3, "#d99b48");
+      r(3, 12, 3, 2, "#c98938");
+      r(10, 12, 3, 2, "#c98938");
+      p(6, 6, "#8c5423");
+      p(9, 7, "#8c5423");
+      p(8, 10, "#fff6d6");
+    } else if (foodId === "moss_berry") {
+      r(6, 2, 4, 2, "#74c69d");
+      p(7, 1, "#52b788");
+      r(4, 4, 8, 4, "#ff9ebb");
+      r(3, 8, 10, 4, "#ff7aa2");
+      r(5, 12, 6, 2, "#e85d8a");
+      p(6, 6, "#fff8d6");
+      p(9, 7, "#fff8d6");
+      p(7, 10, "#fff8d6");
+    } else if (foodId === "nebula_pudding") {
+      r(5, 3, 6, 3, "#c9b6ff");
+      r(4, 6, 8, 6, "#ffe58f");
+      r(3, 12, 10, 2, "#ffd166");
+      p(6, 4, "#ffffff");
+      p(8, 8, "#ff9ebb");
+    } else if (foodId === "galaxy_jelly") {
+      r(4, 3, 8, 2, "#c9b6ff");
+      r(3, 5, 10, 7, "#9ce8d5");
+      r(4, 12, 8, 2, "#74d4be");
+      p(5, 6, "#ffffff");
+      p(9, 7, "#ffe58f");
+      p(6, 10, "#ffadd2");
+    } else {
+      r(4, 2, 8, 3, "#ffadd2");
+      r(3, 5, 10, 3, "#c9b6ff");
+      r(6, 8, 4, 5, "#fff8e7");
+      r(5, 13, 6, 1, "#d9cfc1");
+      p(5, 4, "#ffe58f");
+      p(10, 6, "#9ce8d5");
+    }
+  }
+
+  function updateOfferingSnackUI() {
+    if (offeredFoodId && (state.inventory[offeredFoodId] || 0) > 0 && state.food < 100) {
+      const item = FOODS[offeredFoodId];
+      drawSnackArt(offSnackCtx, offeredFoodId);
+      el.offeringSnackLabel.textContent = `${item.name}（タップ）`;
+      el.offeringSnackBox.classList.add("active");
+    } else {
+      offeredFoodId = null;
+      el.offeringSnackBox.classList.remove("active");
+    }
+  }
+
+  function renderEquippedVisuals() {
+    const hat = EXCHANGE_ITEMS.find((i) => i.id === state.equippedHat);
+    if (hat) {
+      el.equippedHatBadge.textContent = `${hat.icon} ${hat.name}`;
+      el.equippedHatBadge.classList.add("visible");
+    } else {
+      el.equippedHatBadge.textContent = "";
+      el.equippedHatBadge.classList.remove("visible");
+    }
+
+    const unlockedToys = EXCHANGE_ITEMS.filter((i) => i.category === "toy" && state.unlockedItems[i.id]);
+    el.toysRow.innerHTML = "";
+    unlockedToys.forEach((toy) => {
+      const isOn = !!state.activeToys[toy.id];
+      const chip = document.createElement("button");
+      chip.className = `toy-chip ${isOn ? "" : "off"}`;
+      chip.textContent = `${toy.icon} ${toy.name}${isOn ? "" : " (OFF)"}`;
+      chip.addEventListener("click", () => {
+        soundEngine.click();
+        state.activeToys[toy.id] = !isOn;
+        saveState();
+        renderEquippedVisuals();
+      });
+      el.toysRow.appendChild(chip);
+    });
+  }
+
+  function updateSoundButtonUI() {
+    const on = soundEngine.isEnabled();
+    el.soundToggleBtn.textContent = on ? "🔊 音ON" : "🔇 音OFF";
+    el.soundToggleBtn.classList.toggle("muted", !on);
+  }
+
+  function updateUI() {
+    const stage = getStage();
+    const meta = getCreatureMeta(stage);
+
+    updateSoundButtonUI();
+    el.stageBadge.textContent = meta.badge;
+    el.creatureName.textContent = meta.name;
+    el.coinDisplay.textContent = `🪙 ${state.coins} コイン`;
+    el.starDisplay.textContent = `⭐ ${state.stars} ほし`;
+    el.dayDisplay.textContent = `🌿 飼育 ${state.days}日目`;
+
+    el.barFood.style.width = `${state.food}%`;
+    el.barMood.style.width = `${state.mood}%`;
+    el.barGrow.style.width = `${state.grow}%`;
+
+    el.valFood.textContent = Math.round(state.food);
+    el.valMood.textContent = Math.round(state.mood);
+    el.valGrow.textContent = Math.round(state.grow);
+
+    el.cumFoodText.textContent = `累計ごはん: ${state.cumFood % 100}/100`;
+    el.cumMoodText.textContent = `累計ごきげん: ${state.cumMood % 100}/100`;
+
+    el.speechBubble.textContent = state.lastLine;
+
+    if (stage === 3) {
+      el.btnPutInDex.classList.add("active");
+    } else {
+      el.btnPutInDex.classList.remove("active");
+    }
+
+    if (state.food >= 100) {
+      el.foodSubLabel.textContent = "まんぷく100（これ以上食べられない）";
+      el.btnFood.classList.add("disabled-full");
+    } else {
+      el.foodSubLabel.textContent = "おやつを選んで画面に表示";
+      el.btnFood.classList.remove("disabled-full");
+    }
+
+    updateOfferingSnackUI();
+    renderEquippedVisuals();
+  }
+
+  function openFeedModal() {
+    if (state.food >= 100) {
+      soundEngine.cry(getStage());
+      state.lastLine = "おなかいっぱい（100）だよ！これ以上は食べられない〜。";
+      spawnFloatText("まんぷくMAX!");
+      updateUI();
+      return;
+    }
+
+    const prefKey = getPrefKey();
+    el.feedModalDesc.textContent = `まんぷく度: ${Math.round(state.food)}/100（おやつを押すと画面に表示されます）`;
+    el.feedItemList.innerHTML = "";
+
+    Object.values(FOODS).forEach((item) => {
+      const count = state.inventory[item.id] || 0;
+      const pref = getPrefLabel(item.prefs[prefKey] || "normal");
+
+      const row = document.createElement("div");
+      row.className = "item-row";
+
+      const thumb = document.createElement("canvas");
+      thumb.width = 16;
+      thumb.height = 16;
+      thumb.className = "snack-thumb-canvas";
+      drawSnackArt(thumb.getContext("2d"), item.id);
+      row.appendChild(thumb);
+
+      const info = document.createElement("div");
+      info.className = "item-info";
+      info.innerHTML = `
+        <div class="item-name">${item.name}（所持: ${count}）</div>
+        <div class="item-stat">まんぷく+${item.food} / ごきげん+${item.mood}</div>
+        <div class="item-pref ${pref.cls}">${pref.text}</div>
+      `;
+      row.appendChild(info);
+
+      const btn = document.createElement("button");
+      btn.className = "item-action-btn";
+      btn.textContent = count > 0 ? "出す" : "在庫なし";
+      btn.disabled = count <= 0 || state.food >= 100;
+
+      btn.addEventListener("click", () => {
+        if (state.food >= 100 || (state.inventory[item.id] || 0) <= 0) return;
+        soundEngine.click();
+        offeredFoodId = item.id;
+        state.lastLine = `「${item.name}」を出したよ！おやつをタップしてあげよう！`;
+        el.feedModal.classList.remove("active");
+        updateUI();
+      });
+
+      row.appendChild(btn);
+      el.feedItemList.appendChild(row);
+    });
+
+    el.feedModal.classList.add("active");
+  }
+
+  el.offeringSnackBox.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (!offeredFoodId || state.food >= 100) return;
+    const item = FOODS[offeredFoodId];
+    const count = state.inventory[item.id] || 0;
+    if (count <= 0) {
+      offeredFoodId = null;
+      updateUI();
+      return;
+    }
+
+    soundEngine.eat();
+    state.inventory[item.id] -= 1;
+    const pref = getPrefLabel(item.prefs[getPrefKey()] || "normal");
+    const actualMood = Math.round(item.mood * pref.moodMult);
+
+    let line = `${item.name}を食べたよ！`;
+    if (pref.moodMult > 1) line = `「${item.name}」だ〜いすき！ごきげんもアップ！`;
+    if (pref.moodMult < 1) line = `ううっ、「${item.name}」はちょっと不思議な味かも…？`;
+
+    if ((state.inventory[item.id] || 0) <= 0 || state.food + item.food >= 100) {
+      offeredFoodId = null;
+    }
+
+    applyStats({
+      food: item.food,
+      mood: actualMood,
+      say: line,
+      fx: `まんぷく+${item.food} / ごきげん+${actualMood}`
+    });
+  });
+
+  function openShopModal() {
+    el.shopCoinText.textContent = `所持コイン: 🪙 ${state.coins}`;
+    el.shopItemList.innerHTML = "";
+
+    Object.values(FOODS)
+      .filter((f) => typeof f.price === "number")
+      .forEach((item) => {
+        const count = state.inventory[item.id] || 0;
+        const row = document.createElement("div");
+        row.className = "item-row";
+
+        const thumb = document.createElement("canvas");
+        thumb.width = 16;
+        thumb.height = 16;
+        thumb.className = "snack-thumb-canvas";
+        drawSnackArt(thumb.getContext("2d"), item.id);
+        row.appendChild(thumb);
+
+        const info = document.createElement("div");
+        info.className = "item-info";
+        info.innerHTML = `
+          <div class="item-name">${item.name}（所持: ${count}）</div>
+          <div class="item-stat">${item.desc}</div>
+          <div class="item-stat">まんぷく+${item.food} / ごきげん+${item.mood}</div>
+        `;
+        row.appendChild(info);
+
+        const btn = document.createElement("button");
+        btn.className = "item-action-btn";
+        btn.textContent = `${item.price}🪙 購入`;
+        btn.disabled = state.coins < item.price;
+
+        btn.addEventListener("click", () => {
+          if (state.coins < item.price) return;
+          soundEngine.click();
+          state.coins -= item.price;
+          state.inventory[item.id] = (state.inventory[item.id] || 0) + 1;
+          saveState();
+          updateUI();
+          openShopModal();
+        });
+
+        row.appendChild(btn);
+        el.shopItemList.appendChild(row);
+      });
+
+    el.shopModal.classList.add("active");
+  }
+
+  function rollGachaReward() {
+    const roll = Math.random() * 100;
+    if (roll < 30) return { type: "coins", amount: 3, label: "🪙 コイン 3枚" };
+    if (roll < 40) return { type: "coins", amount: 5, label: "🪙 コイン 5枚" };
+    if (roll < 43) return { type: "stars", amount: 1, label: "⭐ ほし 1個" };
+    if (roll < 73) return { type: "food", foodId: "star_cookie", label: "普通のおやつ：ほしあじクッキー" };
+    if (roll < 88) {
+      const pick = Math.random() < 0.5 ? "moss_berry" : "nebula_pudding";
+      return { type: "food", foodId: pick, label: `ちょっといいおやつ：${FOODS[pick].name}` };
+    }
+    if (roll < 95) {
+      const pick = Math.random() < 0.5 ? "galaxy_jelly" : "prism_shroom";
+      return { type: "food", foodId: pick, label: `めっちゃいいおやつ：${FOODS[pick].name}` };
+    }
+    return { type: "food", foodId: "star_cookie", label: "普通のおやつ：ほしあじクッキー" };
+  }
+
+  function pullGacha() {
+    const cost = 50;
+    if (state.coins < cost) {
+      soundEngine.cry(getStage());
+      el.gachaResultBox.innerHTML = `<div class="item-pref pref-dislike">コインが足りません（50コイン必要）。</div>`;
+      return;
+    }
+
+    soundEngine.gameFinish();
+    state.coins -= cost;
+    const reward = rollGachaReward();
+    let extraNote = "";
+
+    if (reward.type === "coins") {
+      state.coins += reward.amount;
+      extraNote = `現在コイン: 🪙 ${state.coins}`;
+    } else if (reward.type === "stars") {
+      state.stars += reward.amount;
+      extraNote = `現在ほし: ⭐ ${state.stars}`;
+    } else if (reward.type === "food") {
+      state.inventory[reward.foodId] = (state.inventory[reward.foodId] || 0) + 1;
+      extraNote = `所持数: ${state.inventory[reward.foodId]}個`;
+    }
+
+    saveState();
+    updateUI();
+
+    el.gachaResultBox.innerHTML = `
+      <div class="item-name" style="font-size:13px;">🎉 ${reward.label} をゲット！</div>
+      <div class="item-stat" style="margin-top:4px;">${extraNote}</div>
+    `;
+  }
+
+  function openExchangeModal() {
+    el.exchangeStarText.textContent = `所持ほし: ⭐ ${state.stars}`;
+    el.btnExchangeStarToCoin.disabled = state.stars < 2;
+    el.exchangeItemList.innerHTML = "";
+
+    EXCHANGE_ITEMS.forEach((item) => {
+      const unlocked = !!state.unlockedItems[item.id];
+      const row = document.createElement("div");
+      row.className = "item-row";
+
+      const catLabel = item.category === "hat" ? "【帽子】" : "【おもちゃ】";
+      row.innerHTML = `
+        <div class="item-info">
+          <div class="item-name">${catLabel} ${item.icon} ${item.name}</div>
+          <div class="item-stat">${item.desc}</div>
+          <div class="item-stat">必要ほし: ⭐ ${item.cost}</div>
+        </div>
+      `;
+
+      const btn = document.createElement("button");
+      btn.className = "item-action-btn";
+
+      if (!unlocked) {
+        btn.textContent = `⭐${item.cost} 交換`;
+        btn.disabled = state.stars < item.cost;
+        btn.addEventListener("click", () => {
+          if (state.stars < item.cost || state.unlockedItems[item.id]) return;
+          soundEngine.click();
+          state.stars -= item.cost;
+          state.unlockedItems[item.id] = true;
+          if (item.category === "hat") {
+            state.equippedHat = item.id;
+          } else {
+            state.activeToys[item.id] = true;
+          }
+          state.lastLine = `「${item.name}」と交換したよ！画面に表示されたね！`;
+          saveState();
+          updateUI();
+          openExchangeModal();
+        });
+      } else if (item.category === "hat") {
+        const isEquipped = state.equippedHat === item.id;
+        btn.textContent = isEquipped ? "はずす" : "かぶせる";
+        btn.addEventListener("click", () => {
+          soundEngine.click();
+          state.equippedHat = isEquipped ? null : item.id;
+          saveState();
+          updateUI();
+          openExchangeModal();
+        });
+      } else {
+        const isOn = !!state.activeToys[item.id];
+        btn.textContent = isOn ? "しまう" : "お庭に出す";
+        btn.addEventListener("click", () => {
+          soundEngine.click();
+          state.activeToys[item.id] = !isOn;
+          saveState();
+          updateUI();
+          openExchangeModal();
+        });
+      }
+
+      row.appendChild(btn);
+      el.exchangeItemList.appendChild(row);
+    });
+
+    el.exchangeModal.classList.add("active");
+  }
+
+  el.btnExchangeStarToCoin.addEventListener("click", () => {
+    if (state.stars < 2) return;
+    soundEngine.gameFinish();
+    state.stars -= 2;
+    state.coins += 3;
+    state.lastLine = "⭐ほし2個を 🪙コイン3枚に交換したよ！";
+    saveState();
+    updateUI();
+    openExchangeModal();
+    spawnFloatText("⭐2 → 🪙3 交換!");
+  });
+
+  // ドット描画（5種類の形状に対応）
+  function makeDrawer(context) {
+    return {
+      px(x, y, color) {
+        context.fillStyle = color;
+        context.fillRect(Math.floor(x), Math.floor(y), 1, 1);
+      },
+      rect(x, y, w, h, color) {
+        context.fillStyle = color;
+        context.fillRect(Math.floor(x), Math.floor(y), Math.floor(w), Math.floor(h));
+      }
+    };
+  }
+
+  const gDraw = makeDrawer(gCtx);
+  const cDraw = makeDrawer(ctx);
+
+  function drawGardenBackground(t) {
+    gDraw.rect(0, 0, 90, 42, "#dff3ff");
+    gDraw.rect(0, 42, 90, 38, "#e8f8f2");
+    for (let x = 0; x < 90; x += 18) {
+      gDraw.rect(x, 0, 1, 82, "#c3d8eb");
+    }
+    gDraw.rect(0, 22, 90, 1, "#c3d8eb");
+    gDraw.rect(0, 50, 90, 1, "#c3d8eb");
+
+    const cx = Math.floor(12 + Math.sin(t * 0.02) * 3);
+    gDraw.rect(cx, 12, 12, 4, "#ffffff");
+    gDraw.rect(cx + 2, 10, 8, 2, "#ffffff");
+
+    gDraw.rect(0, 66, 90, 18, "#b7e4c7");
+    for (let x = 0; x < 90; x += 10) {
+      const sway = Math.round(Math.sin(t * 0.06 + x * 0.2) * 0.5);
+      gDraw.rect(x, 62 + sway, 8, 6, "#95d5b2");
+      gDraw.rect(x + 2, 60 + sway, 4, 2, "#b7e4c7");
+    }
+
+    gDraw.rect(0, 82, 90, 78, "#c7edd7");
+    gDraw.rect(0, 82, 90, 3, "#a3dfb9");
+
+    gDraw.rect(34, 96, 22, 8, "#eef2f7");
+    gDraw.rect(36, 95, 18, 10, "#f7f9fc");
+
+    const flowers = [
+      { x: 10, y: 92, c: "#ffadd2" },
+      { x: 74, y: 90, c: "#ffe58f" },
+      { x: 16, y: 122, c: "#c9b6ff" },
+      { x: 72, y: 124, c: "#ffadd2" }
+    ];
+    for (const f of flowers) {
+      gDraw.px(f.x, f.y - 1, "#74c69d");
+      gDraw.px(f.x, f.y, "#74c69d");
+      gDraw.rect(f.x - 1, f.y - 2, 3, 2, f.c);
+      gDraw.px(f.x, f.y - 2, "#fff8d6");
+    }
+
+    if (state.unlockedItems.toy_plush && state.activeToys.toy_plush) {
+      const py = 104 + Math.round(Math.sin(t * 0.1) * 1);
+      gDraw.rect(12, py, 6, 6, "#ffd6ba");
+      gDraw.rect(11, py - 2, 2, 2, "#ffd6ba");
+      gDraw.rect(17, py - 2, 2, 2, "#ffd6ba");
+      gDraw.px(13, py + 2, "#352e4a");
+      gDraw.px(16, py + 2, "#352e4a");
+    }
+    if (state.unlockedItems.toy_ball && state.activeToys.toy_ball) {
+      const bx = 68 + Math.round(Math.cos(t * 0.12) * 2);
+      gDraw.rect(bx, 104, 6, 6, "#ffadd2");
+      gDraw.rect(bx + 1, 104, 4, 2, "#bfe6ff");
+    }
+    if (state.unlockedItems.toy_cushion && state.activeToys.toy_cushion) {
+      gDraw.rect(36, 124, 18, 7, "#c9b6ff");
+      gDraw.rect(38, 123, 14, 9, "#dfd4ff");
+      gDraw.px(45, 127, "#ffe58f");
+    }
+  }
+
+  function drawHatOnCanvas(hatId, yTop) {
+    if (!hatId) return;
+    if (hatId === "hat_star") {
+      cDraw.rect(28, yTop - 9, 8, 3, "#ffe58f");
+      cDraw.rect(25, yTop - 6, 14, 3, "#ffd466");
+      cDraw.rect(22, yTop - 3, 20, 3, "#ffadd2");
+      cDraw.rect(31, yTop - 7, 2, 2, "#ffffff");
+    } else if (hatId === "hat_beret") {
+      cDraw.rect(22, yTop - 6, 20, 3, "#bfe6ff");
+      cDraw.rect(20, yTop - 3, 24, 3, "#9fd4f7");
+      cDraw.rect(31, yTop - 8, 2, 2, "#ffe58f");
+    } else if (hatId === "hat_crown") {
+      cDraw.rect(22, yTop - 4, 20, 4, "#ffe58f");
+      cDraw.px(22, yTop - 6, "#ffadd2");
+      cDraw.px(32, yTop - 7, "#9ce8d5");
+      cDraw.px(41, yTop - 6, "#c9b6ff");
+    }
+  }
+
+  function drawEyesAndMouth(yBase, stage, t) {
+    const blink = Math.sin(t * 0.08) > 0.95;
+    if (blink) {
+      cDraw.rect(22, yBase + 4, 6, 2, "#3f345c");
+      cDraw.rect(36, yBase + 4, 6, 2, "#3f345c");
+    } else {
+      cDraw.rect(22, yBase + 1, 7, 7, "#ffffff");
+      cDraw.rect(24, yBase + 2, 4, 5, "#473966");
+      cDraw.rect(25, yBase + 3, 2, 2, "#ffffff");
+
+      cDraw.rect(35, yBase + 1, 7, 7, "#ffffff");
+      cDraw.rect(36, yBase + 2, 4, 5, "#473966");
+      cDraw.rect(37, yBase + 3, 2, 2, "#ffffff");
+    }
+    cDraw.rect(18, yBase + 8, 4, 2, "#ff9ec7");
+    cDraw.rect(42, yBase + 8, 4, 2, "#ff9ec7");
+    cDraw.rect(30, yBase + 10, 4, 2, "#3f345c");
+    if (stage === 3) {
+      cDraw.rect(30, yBase - 4, 4, 3, "#fffdf9");
+      cDraw.px(31, yBase - 3, "#7a49c4");
+    }
+  }
+
+  function drawCreature(stage, t) {
+    ctx.clearRect(0, 0, 64, 64);
+    const bob = Math.round(Math.sin(t * 0.12) * 2);
+    const egg = getEggVariant();
+    const shape = egg.shapeId;
+
+    if (stage === 0) {
+      const y0 = 15 + bob;
+      cDraw.rect(24, y0, 16, 3, egg.main);
+      cDraw.rect(20, y0 + 3, 24, 5, egg.main);
+      cDraw.rect(17, y0 + 8, 30, 14, egg.highlight);
+      cDraw.rect(16, y0 + 12, 32, 12, egg.main);
+      cDraw.rect(18, y0 + 24, 28, 7, egg.shade);
+      cDraw.rect(22, y0 + 31, 20, 3, egg.shade);
+      cDraw.rect(21, y0 + 5, 4, 2, egg.highlight);
+      cDraw.rect(20, y0 + 7, 2, 5, egg.highlight);
+
+      if (shape === "bunny") {
+        cDraw.rect(22, y0 - 4, 3, 4, egg.accent);
+        cDraw.rect(39, y0 - 4, 3, 4, egg.accent);
+      } else if (shape === "jelly") {
+        cDraw.rect(24, y0 + 34, 2, 4, egg.accent);
+        cDraw.rect(31, y0 + 34, 2, 5, egg.highlight);
+        cDraw.rect(38, y0 + 34, 2, 4, egg.accent);
+      } else if (shape === "starball") {
+        cDraw.rect(30, y0 - 3, 4, 3, egg.accent);
+      } else if (shape === "cloud") {
+        cDraw.rect(13, y0 + 14, 3, 6, egg.highlight);
+        cDraw.rect(48, y0 + 14, 3, 6, egg.highlight);
+      } else if (shape === "honey") {
+        cDraw.rect(46, y0 + 20, 4, 5, egg.accent);
+      }
+
+      for (let x = 18; x < 46; x += 2) {
+        const wave = Math.round(Math.sin(x * 0.35) * 1);
+        cDraw.rect(x, y0 + 18 + wave, 2, 3, egg.accent);
+      }
+      cDraw.rect(28, y0 + 10, 8, 5, "#fffdf9");
+      cDraw.rect(30, y0 + 11, 4, 3, "#5a438a");
+      cDraw.px(31, y0 + 11, "#ff9ec7");
+      cDraw.px(33, y0 + 12, egg.accent);
+      drawHatOnCanvas(state.equippedHat, y0);
+      return;
+    }
+
+    const y0 = 15 + bob;
+    const scaleBoost = stage >= 3 ? 2 : 0;
+
+    if (shape === "bunny") {
+      const earLift = Math.round(Math.sin(t * 0.16) * 2);
+      cDraw.rect(19, y0 - 11 + earLift, 5, 11, egg.main);
+      cDraw.rect(20, y0 - 9 + earLift, 3, 7, egg.accent);
+      cDraw.rect(40, y0 - 11 - earLift, 5, 11, egg.main);
+      cDraw.rect(41, y0 - 9 - earLift, 3, 7, egg.accent);
+      cDraw.rect(17, y0 + 1, 30, 21 + scaleBoost, egg.main);
+      cDraw.rect(16, y0 + 5, 32, 13 + scaleBoost, egg.shade);
+      cDraw.rect(21, y0 + 22 + scaleBoost, 22, 4, egg.shade);
+      if (stage >= 2) cDraw.rect(47, y0 + 12, 5, 5, egg.highlight);
+      drawEyesAndMouth(y0 + 7, stage, t);
+    } else if (shape === "jelly") {
+      cDraw.rect(22, y0 - 4, 20, 4, egg.highlight);
+      cDraw.rect(15, y0, 34, 16 + scaleBoost, egg.main);
+      cDraw.rect(17, y0 + 16 + scaleBoost, 30, 5, egg.shade);
+      const tentSwing = Math.round(Math.sin(t * 0.18) * 2);
+      cDraw.rect(20, y0 + 21 + scaleBoost, 4, 8 + tentSwing, egg.accent);
+      cDraw.rect(30, y0 + 21 + scaleBoost, 4, 10 - tentSwing, egg.highlight);
+      cDraw.rect(40, y0 + 21 + scaleBoost, 4, 8 + tentSwing, egg.accent);
+      drawEyesAndMouth(y0 + 5, stage, t);
+    } else if (shape === "starball") {
+      cDraw.rect(29, y0 - 6, 6, 6, egg.accent);
+      cDraw.rect(15, y0 + 2, 34, 22 + scaleBoost, egg.main);
+      cDraw.rect(18, y0, 28, 26 + scaleBoost, egg.main);
+      cDraw.rect(16, y0 + 10, 32, 12 + scaleBoost, egg.shade);
+      cDraw.rect(19, y0 + 26 + scaleBoost, 8, 4, egg.highlight);
+      cDraw.rect(37, y0 + 26 + scaleBoost, 8, 4, egg.highlight);
+      drawEyesAndMouth(y0 + 7, stage, t);
+    } else if (shape === "cloud") {
+      cDraw.rect(12, y0 + 6, 8, 12, egg.highlight);
+      cDraw.rect(44, y0 + 6, 8, 12, egg.highlight);
+      cDraw.rect(18, y0 - 2, 28, 6, egg.highlight);
+      cDraw.rect(15, y0 + 3, 34, 19 + scaleBoost, egg.main);
+      cDraw.rect(17, y0 + 22 + scaleBoost, 30, 4, egg.shade);
+      if (stage >= 2) {
+        cDraw.rect(10, y0 + 18, 4, 4, egg.accent);
+        cDraw.rect(50, y0 + 18, 4, 4, egg.accent);
+      }
+      drawEyesAndMouth(y0 + 7, stage, t);
+    } else {
+      cDraw.rect(20, y0 - 6, 4, 6, egg.accent);
+      cDraw.rect(40, y0 - 6, 4, 6, egg.accent);
+      cDraw.rect(17, y0 + 1, 30, 22 + scaleBoost, egg.main);
+      cDraw.rect(16, y0 + 6, 32, 12 + scaleBoost, egg.shade);
+      cDraw.rect(21, y0 + 23 + scaleBoost, 6, 5, egg.shade);
+      cDraw.rect(37, y0 + 23 + scaleBoost, 6, 5, egg.shade);
+      const tailWag = Math.round(Math.cos(t * 0.15) * 2);
+      cDraw.rect(47, y0 + 11 + tailWag, 6, 7, egg.accent);
+      drawEyesAndMouth(y0 + 7, stage, t);
+    }
+
+    if (stage === 3) {
+      const orbAngle = t * 0.13;
+      const ox = Math.round(32 + Math.cos(orbAngle) * 24);
+      const oy = Math.round(24 + Math.sin(orbAngle) * 10);
+      cDraw.rect(ox - 1, oy - 1, 3, 3, state.evolvedType === "cosmic" ? "#ffe58f" : "#ffadd2");
+    }
+
+    drawHatOnCanvas(state.equippedHat, y0);
+  }
+
+  // ミニゲーム（3種類）＆終了後の表示式広告
+  let activeGameType = null;
+  let gameTimeout = null;
+  let gameInterval = null;
+  let earnedStarsInGame = 0;
+
+
+  function clearMinigameTimers() {
+    clearTimeout(gameTimeout);
+    clearInterval(gameInterval);
+    gameTimeout = null;
+    gameInterval = null;
+  }
+
+  function showGameSelectScreen() {
+    clearMinigameTimers();
+    activeGameType = null;
+    el.gameArena.innerHTML = "";
+    el.gameModalTitle.textContent = "✨ ミニゲームをえらぶ";
+    el.gameModalDesc.textContent = "遊んで「⭐ ほし」を集めよう！";
+    el.gameSelectScreen.style.display = "flex";
+    el.minigamePlayScreen.classList.remove("active");
+    el.backOrCloseGameBtn.textContent = "とじる";
+  }
+
+  function openGameModal() {
+    showGameSelectScreen();
+    el.gameModal.classList.add("active");
+  }
+
+  function openPostGameDisplayAd(modeName, finalStars, moodGain) {
+    // ミニゲームの通常報酬。広告の視聴を装うタイマーは使用しない。
+    soundEngine.gameFinish();
+    applyStats({
+      stars: finalStars,
+      mood: moodGain,
+      say: `${modeName}クリア！⭐ほしを${finalStars}こ集めたよ！`,
+      fx: `+⭐${finalStars} ほしGET!`
+    });
+  }
+
+  function finishMinigame(modeName) {
+    clearMinigameTimers();
+    const finalStars = Math.max(1, earnedStarsInGame);
+    const moodGain = Math.min(12, 3 + finalStars * 2);
+    showGameSelectScreen();
+    el.gameModal.classList.remove("active");
+    openPostGameDisplayAd(modeName, finalStars, moodGain);
+  }
+
+  function enterPlayScreen(title, desc) {
+    soundEngine.click();
+    clearMinigameTimers();
+    earnedStarsInGame = 0;
+    el.gameArena.innerHTML = "";
+    el.gameModalTitle.textContent = title;
+    el.gameModalDesc.textContent = desc;
+    el.gameScoreText.textContent = "獲得ほし: ⭐ 0";
+    el.gameSelectScreen.style.display = "none";
+    el.minigamePlayScreen.classList.add("active");
+    el.backOrCloseGameBtn.textContent = "ゲーム選択へ戻る";
+  }
+
+  el.startGame1.addEventListener("click", () => {
+    activeGameType = 1;
+    enterPlayScreen("① ほしつぶキャッチ（5秒）", "現れる★をタップして集めよう！");
+    const spawnPopStar = () => {
+      const star = document.createElement("button");
+      star.className = "star-target";
+      star.textContent = "★";
+      const maxX = Math.max(8, el.gameArena.clientWidth - 52);
+      const maxY = Math.max(8, el.gameArena.clientHeight - 52);
+      star.style.left = `${Math.floor(Math.random() * maxX)}px`;
+      star.style.top = `${Math.floor(Math.random() * maxY)}px`;
+      star.addEventListener("click", (e) => {
+        e.stopPropagation();
+        soundEngine.gamePop();
+        earnedStarsInGame += 1;
+        el.gameScoreText.textContent = `獲得ほし: ⭐ ${earnedStarsInGame}`;
+        star.remove();
+      });
+      el.gameArena.appendChild(star);
+      setTimeout(() => star.remove(), 1050);
+    };
+    spawnPopStar();
+    gameInterval = setInterval(spawnPopStar, 550);
+    gameTimeout = setTimeout(() => finishMinigame("ほしつぶキャッチ"), 5000);
+  });
+
+  el.startGame2.addEventListener("click", () => {
+    activeGameType = 2;
+    enterPlayScreen("② ふわふわおとしもの（6秒）", "上から落ちてくる★をタップでキャッチ！");
+    const falling = [];
+    const spawnFalling = () => {
+      const star = document.createElement("button");
+      star.className = "star-target";
+      star.textContent = "★";
+      const maxX = Math.max(8, el.gameArena.clientWidth - 52);
+      const obj = {
+        el: star,
+        x: Math.floor(Math.random() * maxX),
+        y: -46,
+        speed: 2.4 + Math.random() * 1.4
+      };
+      star.style.left = `${obj.x}px`;
+      star.style.top = `${obj.y}px`;
+      star.addEventListener("click", (e) => {
+        e.stopPropagation();
+        soundEngine.gamePop();
+        earnedStarsInGame += 1;
+        el.gameScoreText.textContent = `獲得ほし: ⭐ ${earnedStarsInGame}`;
+        star.remove();
+        obj.caught = true;
+      });
+      el.gameArena.appendChild(star);
+      falling.push(obj);
+    };
+    spawnFalling();
+    let frameCount = 0;
+    gameInterval = setInterval(() => {
+      frameCount += 1;
+      if (frameCount % 16 === 0) spawnFalling();
+      const h = el.gameArena.clientHeight;
+      for (let i = falling.length - 1; i >= 0; i--) {
+        const o = falling[i];
+        if (o.caught) { falling.splice(i, 1); continue; }
+        o.y += o.speed;
+        o.el.style.top = `${o.y}px`;
+        if (o.y > h) { o.el.remove(); falling.splice(i, 1); }
+      }
+    }, 40);
+    gameTimeout = setTimeout(() => finishMinigame("ふわふわおとしもの"), 6000);
+  });
+
+  el.startGame3.addEventListener("click", () => {
+    activeGameType = 3;
+    enterPlayScreen("③ きらきらタイミング（6秒）", "ピンクに光った瞬間にタップしよう！");
+    const btn = document.createElement("button");
+    btn.className = "pulse-ring-btn";
+    btn.textContent = "待って…";
+    el.gameArena.appendChild(btn);
+    let sweet = false;
+    let phase = 0;
+    btn.addEventListener("click", () => {
+      if (sweet) {
+        soundEngine.gamePop();
+        earnedStarsInGame += 1;
+        el.gameScoreText.textContent = `獲得ほし: ⭐ ${earnedStarsInGame}`;
+        sweet = false;
+        btn.classList.remove("sweet-spot");
+        btn.textContent = "ナイス! ⭐";
+      } else {
+        soundEngine.click();
+        btn.textContent = "タイミング!";
+      }
+    });
+    gameInterval = setInterval(() => {
+      phase += 1;
+      sweet = phase % 3 === 0;
+      if (sweet) {
+        btn.classList.add("sweet-spot");
+        btn.textContent = "いまタップ!";
+      } else {
+        btn.classList.remove("sweet-spot");
+        btn.textContent = "待って…";
+      }
+    }, 550);
+    gameTimeout = setTimeout(() => finishMinigame("きらきらタイミング"), 6000);
+  });
+
+  el.backOrCloseGameBtn.addEventListener("click", () => {
+    soundEngine.click();
+    if (activeGameType !== null) {
+      showGameSelectScreen();
+    } else {
+      el.gameModal.classList.remove("active");
+    }
+  });
+
+  // 音ON/OFF切替
+  el.soundToggleBtn.addEventListener("click", () => {
+    const nextVal = !soundEngine.isEnabled();
+    soundEngine.setEnabled(nextVal);
+    state.soundEnabled = nextVal;
+    saveState();
+    updateSoundButtonUI();
+  });
+
+  // 各種イベント
+  el.btnPutInDex.addEventListener("click", putCurrentInPokedexAndNextEgg);
+  el.btnOpenDex.addEventListener("click", () => { soundEngine.click(); openDexModal(); });
+  el.closeDexBtn.addEventListener("click", () => { soundEngine.click(); el.dexModal.classList.remove("active"); });
+
+  el.btnFood.addEventListener("click", () => { soundEngine.click(); openFeedModal(); });
+  el.closeFeedBtn.addEventListener("click", () => { soundEngine.click(); el.feedModal.classList.remove("active"); });
+
+  el.btnOpenShop.addEventListener("click", () => { soundEngine.click(); openShopModal(); });
+  el.closeShopBtn.addEventListener("click", () => { soundEngine.click(); el.shopModal.classList.remove("active"); });
+
+  el.btnOpenGacha.addEventListener("click", () => {
+    soundEngine.click();
+    el.gachaResultBox.innerHTML = `<div class="modal-desc" style="margin:0;">ボタンを押してガチャを引いてみよう！（所持: 🪙 ${state.coins}）</div>`;
+    el.gachaModal.classList.add("active");
+  });
+  el.btnPullGacha.addEventListener("click", pullGacha);
+  el.closeGachaBtn.addEventListener("click", () => { soundEngine.click(); el.gachaModal.classList.remove("active"); });
+
+  el.btnOpenExchange.addEventListener("click", () => { soundEngine.click(); openExchangeModal(); });
+  el.closeExchangeBtn.addEventListener("click", () => { soundEngine.click(); el.exchangeModal.classList.remove("active"); });
+
+  el.btnGame.addEventListener("click", () => { soundEngine.click(); openGameModal(); });
+
+  el.btnPet.addEventListener("click", () => {
+    soundEngine.cry(getStage());
+    applyStats({
+      food: -1,
+      mood: 10,
+      say: "なでなで…累計ごきげん+100ごとに成長度+10だよ。",
+      fx: "+ごきげん10"
+    });
+  });
+
+  el.creatureTapArea.addEventListener("click", () => {
+    soundEngine.cry(getStage());
+    applyStats({
+      mood: 3,
+      say: "ぽんっ。今日もゆっくり育っているよ。",
+      fx: "+ごきげん3"
+    });
+  });
+
+  // 報酬型広告：SDK接続前は案内のみ表示し、報酬を付与しない。
+  el.btnAd.addEventListener("click", () => {
+    soundEngine.click();
+    el.adModal.classList.add("active");
+  });
+  el.cancelAdBtn.addEventListener("click", () => {
+    soundEngine.click();
+    el.adModal.classList.remove("active");
+  });
+
+  // リセット
+  el.resetBtn.addEventListener("click", () => {
+    soundEngine.click();
+    offeredFoodId = null;
+    const keepAudio = soundEngine.isEnabled();
+    state = makeNewCreatureState(null);
+    state.soundEnabled = keepAudio;
+    saveState();
+    updateUI();
+  });
+
+  // 定期経過
+  setInterval(() => {
+    const anyModalOpen =
+      el.gameModal.classList.contains("active") ||
+      el.adModal.classList.contains("active") ||
+      el.feedModal.classList.contains("active") ||
+      el.shopModal.classList.contains("active") ||
+      el.gachaModal.classList.contains("active") ||
+      el.exchangeModal.classList.contains("active") ||
+      el.dexModal.classList.contains("active");
+    if (anyModalOpen) return;
+
+    state.food = clamp(state.food - 1, 0, 100);
+    state.mood = clamp(state.mood - 1, 0, 100);
+    saveState();
+    updateUI();
+  }, 15000);
+
+  applyOfflineProgress();
+  updateUI();
+  setInterval(() => {
+    tick += 1;
+    drawGardenBackground(tick);
+    drawCreature(getStage(), tick);
+  }, 120);
+})();
+</script>
+</body>
+</html>
